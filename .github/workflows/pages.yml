@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - issue-1-b2930f5e2eb8
+      - issue-4-fce902db2f96
   pull_request:
   workflow_dispatch:
 
@@ -52,6 +52,9 @@ jobs:
         with:
           php-version: '8.3'
 
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
       - name: Render static site
         run: |
           mkdir -p dist/assets dist/content
@@ -73,6 +76,20 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Switch Pages source to GitHub Actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BUILD_TYPE=$(gh api repos/${{ github.repository }}/pages --jq '.build_type')
+          if [ "$BUILD_TYPE" != "workflow" ]; then
+            gh api -X PUT repos/${{ github.repository }}/pages \
+              --field build_type=workflow \
+              --silent && echo "Switched Pages source to GitHub Actions workflow" \
+              || echo "Could not switch Pages source (requires repo admin permissions)"
+          else
+            echo "Pages source already set to GitHub Actions workflow"
+          fi
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
